@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#214b3a">
+  <meta name="description" content="Buscador personal de alimentos por categoría y color, basado en las hojas de clasificación FODMAP.">
+  <title>Mi guía de alimentos · FODMAP</title>
+  <style>
+:root {
+  --bg: #f5f7f3;
+  --surface: #ffffff;
+  --ink: #24352d;
+  --muted: #596e61;
+  --border: #dce5dc;
+  --brand: #214b3a;
+  --brand-light: #e8f2eb;
+  --green: #247047;
+  --green-bg: #e8f5e9;
+  --yellow: #795600;
+  --yellow-bg: #fff1cc;
+  --red: #a42f38;
+  --red-bg: #fce9e9;
+  --shadow: 0 8px 28px rgba(35,65,48,.07);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button, select { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible {
+  outline: 3px solid #397a68;
+  outline-offset: 3px;
+}
+a { color: #226247; }
+.container { max-width: 1080px; width: calc(100% - 2rem); margin-inline: auto; }
+.skip-link { position: absolute; left: 1rem; top: -6rem; z-index: 10; padding: .8rem; background: white; border-radius: .5rem; }
+.skip-link:focus { top: .5rem; }
+.site-header { color: white; background: var(--brand); padding: 2.35rem 0 4rem; }
+.header-inner { display: flex; align-items: center; gap: 1.1rem; }
+.brand-mark { flex: none; border: 1px solid #709582; width: 3.7rem; height: 3.7rem; border-radius: 1.15rem; display: grid; place-items: center; font-size: 1.9rem; background: #ffffff12; }
+.brand { color: #c6e1cf; font-size: .73rem; line-height: 1.4; font-weight: 700; letter-spacing: .13em; margin: 0 0 .4rem; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); line-height: 1.12; letter-spacing: -.045em; margin: 0; font-weight: 730; }
+.header-subtitle { color: #d0e4d5; margin: .65rem 0 0; font-size: .99rem; }
+.main-content { padding-bottom: 2rem; margin-top: -2rem; }
+.filter-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 1.2rem; padding: 1.5rem; box-shadow: var(--shadow); }
+.field-label { display: block; font-size: .89rem; font-weight: 700; margin: 0 0 .6rem; }
+.search-wrap { position: relative; display: flex; align-items: center; }
+.search-icon { position: absolute; left: 1.05rem; width: 1rem; height: 1rem; border: 2px solid #6c8274; border-radius: 50%; pointer-events: none; }
+.search-icon::after { content: ""; position: absolute; width: .48rem; height: 2px; background: #6c8274; bottom: -.18rem; right: -.39rem; transform: rotate(45deg); }
+#search { width: 100%; min-width: 0; min-height: 3.5rem; border: 1px solid #cddbd0; border-radius: .75rem; padding: .7rem 3rem .7rem 2.8rem; color: var(--ink); background: #f8faf7; font-size: 1rem; }
+#search::placeholder { color: #7a897e; }
+#search::-webkit-search-cancel-button { display: none; }
+.clear-search { position: absolute; right: .35rem; width: 2.7rem; height: 2.7rem; border: 0; border-radius: .5rem; color: var(--muted); background: transparent; font-size: 1.6rem; }
+.clear-search:hover { background: #e7efe8; }
+.filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .42fr); gap: 1rem; align-items: end; margin-top: 1.3rem; }
+.color-filters { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .55rem; }
+.color-filter { --tone: #435f50; --tint: #f0f5f0; display: flex; align-items: center; gap: .5rem; justify-content: flex-start; text-align: left; padding: .6rem .7rem; min-height: 3.8rem; border: 1px solid var(--border); border-radius: .7rem; background: #fff; color: var(--ink); transition: background .14s,border-color .14s; }
+.color-filter[data-color="verde"] { --tone: var(--green); --tint: var(--green-bg); }
+.color-filter[data-color="amarillo"] { --tone: var(--yellow); --tint: var(--yellow-bg); }
+.color-filter[data-color="rojo"] { --tone: var(--red); --tint: var(--red-bg); }
+.color-filter:hover { background: var(--tint); }
+.color-filter[aria-pressed="true"] { background: var(--tint); border-color: var(--tone); box-shadow: inset 0 0 0 1px var(--tone); }
+.filter-dot { width: .78rem; height: .78rem; border-radius: 50%; flex: none; background: var(--tone); }
+.color-filter[data-color="amarillo"] .filter-dot { background: #d49a15; }
+.all-dot { background: conic-gradient(#247047 0 33.33%, #d49a15 33.33% 66.66%, #a42f38 66.66%); }
+.filter-text { display: flex; flex-direction: column; min-width: 0; }
+.filter-title { font-size: .8rem; font-weight: 650; }
+.filter-n { color: var(--tone); font-size: .82rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: .1rem; }
+#category { width: 100%; min-height: 3.8rem; border: 1px solid #cddbd0; background: #fff; color: var(--ink); padding: .65rem 2rem .65rem .8rem; border-radius: .7rem; }
+.filter-note { color: var(--muted); font-size: .78rem; line-height: 1.5; margin: 1.1rem 0 0; }
+.filter-note span { margin-right: .2rem; }
+.results-section { margin-top: 1.8rem; }
+.results-header { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-bottom: 1rem; }
+.results-header h2 { font-size: 1.35rem; letter-spacing: -.02em; margin: 0 0 .25rem; }
+#results-count { margin: 0; color: var(--muted); font-size: .88rem; }
+.reset-button { background: transparent; border: 1px solid #cddbd0; color: #286247; font-weight: 650; padding: .55rem .75rem; border-radius: .6rem; font-size: .84rem; min-height: 2.6rem; white-space: nowrap; }
+.reset-button:hover { background: var(--brand-light); }
+.category-section { background: var(--surface); border: 1px solid var(--border); border-radius: .95rem; overflow: hidden; margin-bottom: 1rem; }
+.category-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .85rem 1rem; background: #edf3ed; border-bottom: 1px solid var(--border); }
+.category-heading h3 { display: flex; align-items: center; gap: .55rem; margin: 0; color: var(--brand); font-size: 1.05rem; letter-spacing: -.015em; }
+.category-icon { font-size: 1.15rem; line-height: 1.1; }
+.category-count { color: var(--muted); font-size: .78rem; font-weight: 650; }
+.food-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; padding: 0; margin: 0; list-style: none; }
+.food-row { display: flex; align-items: center; justify-content: space-between; gap: .7rem; min-height: 3.4rem; padding: .75rem 1rem; border-bottom: 1px solid #e8eee8; }
+.food-row:nth-child(odd) { border-right: 1px solid #e8eee8; }
+.food-row:last-child { border-bottom: 0; }
+.food-row:nth-last-child(2):nth-child(odd) { border-bottom: 0; }
+.food-info { display: flex; align-items: flex-start; gap: .6rem; min-width: 0; }
+.food-name { color: var(--ink); font-size: .91rem; line-height: 1.4; overflow-wrap: anywhere; }
+.food-dot { flex: none; width: .68rem; height: .68rem; border-radius: 50%; margin-top: .3rem; background: var(--tone); }
+.food-row[data-color="amarillo"] .food-dot { background: #d49a15; }
+.food-row[data-color="verde"] { --tone: var(--green); --tint: var(--green-bg); }
+.food-row[data-color="amarillo"] { --tone: var(--yellow); --tint: var(--yellow-bg); }
+.food-row[data-color="rojo"] { --tone: var(--red); --tint: var(--red-bg); }
+.food-state { flex: none; font-size: .72rem; font-weight: 700; line-height: 1.25; border-radius: 999px; color: var(--tone); background: var(--tint); padding: .36rem .62rem; }
+.conflict-note { display: block; margin-top: .3rem; font-size: .73rem; color: #795600; line-height: 1.4; }
+.empty-state { text-align: center; padding: 2.1rem 1rem; background: white; border: 1px dashed #bfd0c4; border-radius: 1rem; color: var(--muted); }
+.empty-state .empty-icon { font-size: 1.8rem; }
+.empty-state h3 { margin: .6rem 0 .5rem; color: var(--ink); font-size: 1.05rem; }
+.empty-state p { margin: 0; font-size: .88rem; line-height: 1.6; }
+.empty-state .reset-button { margin-top: 1rem; }
+.source-panel { margin-top: 2rem; padding: 1.2rem 1.3rem; border-top: 1px solid var(--border); font-size: .87rem; line-height: 1.55; color: var(--muted); }
+.source-panel h2 { font-size: 1.05rem; color: var(--ink); margin: 0 0 .5rem; }
+.source-panel p { margin: .5rem 0; }
+.source-panel a { overflow-wrap: anywhere; }
+.source-note { font-size: .79rem; }
+.back-top { display: inline-block; margin-top: .7rem; font-weight: 650; }
+@media (max-width: 840px) {
+  .filter-row { grid-template-columns: minmax(0,1fr); }
+  #category { min-height: 3rem; }
+}
+@media (max-width: 620px) {
+  .container { width: calc(100% - 1.2rem); }
+  .site-header { padding: 1.4rem 0 3.2rem; }
+  .header-inner { gap: .75rem; }
+  .brand-mark { width: 2.8rem; height: 2.8rem; font-size: 1.45rem; border-radius: .85rem; }
+  h1 { font-size: 1.65rem; }
+  .header-subtitle { font-size: .85rem; margin-top: .45rem; }
+  .brand { font-size: .65rem; }
+  .filter-panel { padding: 1rem; }
+  .filter-row { margin-top: 1rem; gap: .9rem; }
+  .color-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .color-filter { min-height: 3.2rem; }
+  .filter-title { font-size: .85rem; }
+  .filter-text { flex-direction: row; justify-content: space-between; align-items: center; width: 100%; gap: .35rem; }
+  .filter-n { margin-top: 0; }
+  .results-section { margin-top: 1.4rem; }
+  .food-list { grid-template-columns: minmax(0,1fr); }
+  .food-row { padding: .8rem .8rem; min-height: 3.1rem; gap: .5rem; }
+  .food-row:nth-child(odd) { border-right: 0; }
+  .food-row:nth-last-child(2):nth-child(odd) { border-bottom: 1px solid #e8eee8; }
+  .food-row:last-child { border-bottom: 0; }
+  .category-heading { padding: .75rem .8rem; }
+}
+@media (max-width: 350px) {
+  .filter-text { flex-direction: column; align-items: flex-start; gap: .1rem; }
+  .food-state { font-size: .67rem; padding-inline: .45rem; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+</style>
+</head>
+<body>
+  <a class="skip-link" href="#search">Ir al buscador</a>
+  <header class="site-header" id="inicio">
+    <div class="container header-inner">
+      <div class="brand-mark" aria-hidden="true">🌿</div>
+      <div>
+        <p class="brand">MI GUÍA DE ALIMENTOS</p>
+        <h1>Encuentra tus alimentos</h1>
+        <p class="header-subtitle">Consulta por nombre, color o categoría.</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="filter-panel" aria-label="Buscador y filtros">
+      <label class="field-label" for="search">Buscar alimento</label>
+      <div class="search-wrap">
+        <span class="search-icon" aria-hidden="true"></span>
+        <input type="search" id="search" placeholder="ej. manzana, arroz, zanahoria…" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        <button type="button" class="clear-search" id="clear-search" aria-label="Borrar búsqueda" hidden>×</button>
+      </div>
+      <div class="filter-row">
+        <div class="color-field">
+          <p class="field-label" id="color-label">Filtrar por color</p>
+          <div class="color-filters" role="group" aria-labelledby="color-label">
+            <button type="button" class="color-filter" data-color="todos" aria-pressed="true">
+              <span class="filter-dot all-dot" aria-hidden="true"></span>
+              <span class="filter-text"><span class="filter-title">Todos</span><span class="filter-n" data-count="todos">0</span></span>
+            </button>
+            <button type="button" class="color-filter" data-color="verde" aria-pressed="false">
+              <span class="filter-dot" aria-hidden="true"></span>
+              <span class="filter-text"><span class="filter-title">Permitidos</span><span class="filter-n" data-count="verde">0</span></span>
+            </button>
+            <button type="button" class="color-filter" data-color="amarillo" aria-pressed="false">
+              <span class="filter-dot" aria-hidden="true"></span>
+              <span class="filter-text"><span class="filter-title">Moderados</span><span class="filter-n" data-count="amarillo">0</span></span>
+            </button>
+            <button type="button" class="color-filter" data-color="rojo" aria-pressed="false">
+              <span class="filter-dot" aria-hidden="true"></span>
+              <span class="filter-text"><span class="filter-title">Prohibidos</span><span class="filter-n" data-count="rojo">0</span></span>
+            </button>
+          </div>
+        </div>
+        <div class="category-field">
+          <label class="field-label" for="category">Categoría</label>
+          <select id="category">
+            <option value="todas">Todas las categorías</option>
+          </select>
+        </div>
+      </div>
+      <p class="filter-note"><span aria-hidden="true">ⓘ</span> Colores según tus hojas de FODMAP; consulta con tu nutrióloga las porciones y la fase que te corresponde.</p>
+    </section>
+
+    <section class="results-section" aria-labelledby="results-heading">
+      <div class="results-header">
+        <div>
+          <h2 id="results-heading">Alimentos</h2>
+          <p id="results-count" role="status" aria-live="polite" aria-atomic="true"></p>
+        </div>
+        <button type="button" class="reset-button" id="reset" hidden>Limpiar filtros</button>
+      </div>
+      <div id="results"></div>
+      <noscript><p class="empty-state">Activa JavaScript en tu navegador para utilizar el buscador.</p></noscript>
+    </section>
+
+    <footer class="source-panel">
+      <h2>Referencia</h2>
+      <p>Monash University. (s. f.). <cite>High and low FODMAP foods.</cite> Monash FODMAP.</p>
+      <a href="https://www.monashfodmap.com/about-fodmap-and-ibs/high-and-low-fodmap-foods/" target="_blank" rel="noopener noreferrer">www.monashfodmap.com/about-fodmap-and-ibs/high-and-low-fodmap-foods/ ↗</a>
+      <p class="source-note">Referencia y colores transcritos de las dos hojas proporcionadas. Esta guía es una herramienta de consulta, no una indicación clínica nueva. Si un alimento no aparece, su clasificación no está registrada en las hojas.</p>
+      <p class="source-note">En las hojas se repite «Comino» con el mismo color (se muestra una vez); «Chile jalapeño» y «Jalapeño» tienen colores distintos y se conservan por separado.</p>
+      <a class="back-top" href="#inicio">Volver arriba ↑</a>
+    </footer>
+  </main>
+<script>
+// Datos transcritos de las dos hojas proporcionadas.
+// G = verde; A = amarillo; R = rojo. No se agregan clasificaciones externas.
+// Formato: nombre | color | términos alternativos de búsqueda (opcionales).
+const SOURCE_SECTIONS = {
+  "Verduras": `
+Acelgas crudas|G|acelga
+Alcachofa cruda|R
+Alcachofa corazón|R
+Alfalfa|G
+Apio|A
+Berenjena cruda|G
+Berro|G
+Betabel crudo|G|remolacha
+Brócoli crudo (florete sin tallo)|G
+Broccolini|R
+Brotes de guisantes, crudos|G|guisantes chícharos
+Brotes de brócoli|G
+Calabacín alargado|G|calabacita zucchini
+Calabaza spaghetti|G
+Calabaza amarilla grande|R
+Calabaza de invierno|A
+Castaña de agua|G
+Cebolla blanca|R
+Charlota|R|chalota echalote
+Cebollín|R
+Cebolla roja|R|cebolla morada
+Champiñón crudo|R|champiñones
+Champiñón enlatado|G|champiñones
+Chayote cocido|G
+Chícharos|R|guisantes
+Col china, cruda|G
+Col rizada|G|kale
+Coles de Bruselas|G|colecitas
+Coliflor blanca|G
+Coliflor morada|G
+Cuitlacoche enlatado|G|huitlacoche
+Repollo blanco|G|col blanca
+Repollo morado|G|col morada
+Edamames|G|edamame
+Endivia|G
+Espinacas|G
+Ejotes|G|judías verdes
+Espárragos verdes|R
+Haba verde, cruda|R
+Jícama picada|G
+Jitomate|A|tomate rojo
+Lechuga coral roja|G
+Lechuga romana|G
+Lechuga iceberg|G
+Rúcula|G|arúgula
+Ocra, cruda|A|okra
+Nopal|A
+Palmito enlatado|G
+Pepino libanés|G
+Pepino rebanado|G
+Pimiento morrón, crudo|R|pimentón
+Puerro|R
+Rábano crudo rebanado|G
+Tomate cherry|R|jitomate cherry
+Tomatillo verde|G|tomate verde
+Zanahoria cruda|G
+`,
+  "Frutas": `
+Arándanos rojos frescos|G|cranberry
+Arándanos secos|R
+Blueberries|G|arándanos azules
+Carambola|G
+Cerezas|R
+Ciruela pasa deshuesada|R
+Ciruela negra sin hueso|R
+Coco (pulpa)|A
+Durazno|A|melocotón
+Durazno amarillo|R|melocotón
+Dátil seco|A
+Frambuesa|A
+Fresas|A
+Granada|R
+Guayaba|R
+Grosella negra|R
+Higos|R
+Higos secos|R
+Kiwi|G
+Mandarina sin piel|G
+Mango|R
+Pera|R
+Piña|G
+Plátano maduro|R|banana banano
+Plátano verde|G|banana banano
+Manzana|R
+Maracuyá (pulpa)|G
+Melón|A
+Naranja sin piel|G
+Nectarina|R
+Papaya|G
+Pomelo / toronja|R
+Zarzamoras|R|moras
+Goji seco|R
+Lichi|R|lychee
+Rambután|R
+Pitahaya|G|pitaya
+Sandía|R
+Tamarindo pelado crudo|A
+Uva pasa|R|pasas
+Uva roja / uva verde|R|uvas
+Jugo de limón|G
+Jugo de naranja|R
+`,
+  "Cereales": `
+Camote blanco|G|batata
+Camote naranja|G|batata
+Camote púrpura|G|batata
+Maíz en granos, cocidos|G|elote
+Yuca, cruda|G|mandioca
+Ñame|G
+Papa blanca, cruda|G|patata
+Papa roja, cruda|G|patata
+Maíz pozolero enlatado|G
+Taro|G
+Amaranto inflado|R
+Harina de maíz|G
+Harina de amaranto|R
+Harina de arroz|G
+Harina de arroz integral|A
+Harina de avena|G
+Harina de plátano verde|G|banana
+Harina de trigo|R
+Harina de trigo sarraceno|G|alforfón
+Harina de yuca|G
+Avena en hojuelas|G
+Arroz jazmín cocido|G
+Arroz basmati cocido|G
+Arroz integral cocido|G
+Cereal corn flakes|A|hojuelas de maíz
+Pan de centeno|R
+Pan libre de gluten|G|pan sin gluten
+Pan de trigo, blanco|R
+Pan de trigo integral|R
+Pan de trigo masa madre|A
+Pan de maíz|G
+Pasta sin gluten (lentejas rojas)|R
+Pasta sin gluten (arroz o maíz)|G
+Pasta sin gluten (garbanzo)|G
+Pasta de trigo, cocida|R
+Quinoa blanca cocida|G|quinua
+Quinoa negra cocida|G|quinua
+Quinoa roja cocida|G|quinua
+Salvado de trigo|R
+Tapioca cocida|G
+Tortilla blanca|G
+Tortilla de maíz azul|G
+`,
+  "Grasas": `
+Aceitunas negras|G
+Aceitunas verdes|G
+Harina de almendras|R
+Harina de coco|R
+Aguacate|A
+Alcaparras|G
+Mayonesa|G
+Mantequilla de almendras|G
+Mantequilla de cacahuate|G|maní
+Mantequilla de vaca Ghee|G
+Mantequilla de anacardos|R|nuez india
+Crema de coco enlatada|A
+Almendras|R
+Avellanas|R
+Ajonjolí|G|sésamo
+Chía|G
+Cacahuates|G|maní
+Coco rallado seco|G
+Nueces pecanas|G
+Pistaches|R|pistachos
+Nuez india|R|anacardo
+`,
+  "Condimentos": `
+Ajo|R
+Ajo negro|R
+Chile habanero|G
+Chile chipotle|R
+Chile ancho|R
+Chile jalapeño|R
+Chile poblano|G
+Cúrcuma raíz|G
+Cúrcuma molida|G
+Jalapeño|G|chile jalapeño
+Jengibre|G
+Pimiento morrón enlatado|G
+Tomate semiseco|R|jitomate
+Aminos de coco sin ajo y sin cebolla|G
+Canela molida|G
+Clavos de olor|G
+Comino|G
+Curry en polvo|G
+Eneldo semilla seca|G
+Nuez moscada seca|G
+Pimentón ahumado seco molido|G
+Cebolla en polvo|R
+Ajo en polvo|R
+Anís estrellado seco|G
+Azafrán en hebras|G
+Canela en palillos|G|canela en rama
+Pimienta blanca|G
+Pimienta negra seca|G
+Apio seco|G
+Albahaca fresca|G
+Albahaca seca|G
+Hojas de laurel secas|G
+Mejorana seca|G
+Menta fresca|G
+Orégano fresco|G
+Orégano seco|G
+Cilantro fresco|G
+Cilantro seco|G
+Eneldo fresco|G
+Perejil fresco|G
+Perejil seco|G
+Romero fresco|G
+Romero seco|G
+Savia fresca|G|salvia
+Savia seca|G|salvia
+Tomillo fresco|G
+Tomillo seco|G
+Eneldo hoja seca|G
+Estragón fresco|G
+Estragón seco|G
+Fenogreco seco|G
+Pasta de achiote|G
+Mostaza|G
+Mostaza Dijon|G
+Tahini|G|tahina
+Salsa de tomate|G|jitomate
+Puré de tomate|G|jitomate
+Salsa habanero verde|G
+Salsa habanero rojo|G
+Vinagre de vino tinto|G
+Vinagre de vino de arroz|G
+Vinagre de sidra de manzana|G
+Vinagre blanco|G
+Vinagre balsámico|R
+Vainilla, vaina|G
+Salsa siracha|R|sriracha
+`,
+  "Otros": `
+Chucrut blanco|R
+Chucrut morado|R
+Kimchi|R
+Pepinillos encurtidos|R
+Agua mineral|G
+Cerveza|R
+Vino tinto semiseco a seco|G
+Chocolate|R
+Inulina|R
+Coca-Cola (refresco)|R|cocacola
+Mermelada de frambuesa|R
+Mermelada de fresa casera|R
+Mermelada de frutos rojos|R
+Miel de abeja|R
+Salsa catsup|R|ketchup
+Refrescos embotellados|R
+Jugos de frutas|R
+Eritritol (endulzante sin calorías)|R
+Maltitol (endulzante sin calorías)|R
+Sorbitol (endulzante sin calorías)|R
+Xilitol (endulzante sin calorías)|R
+Manitol (endulzante sin calorías)|R
+Azúcar de coco|G
+Azúcar moreno|G|azúcar morena
+`,
+  "Leguminosas": `
+Garbanzos enlatados|R
+Alubias cocidas|R
+Chícharos cocidos|R|guisantes
+Frijoles cocidos|R
+Garbanzos cocidos|R
+Habas cocidas|R
+Lentejas cocidas|R
+`,
+  "Lácteos": `
+Leche de vaca|R
+Proteína de suero en polvo|R|whey
+Queso panela|R
+Queso cottage|R
+Yogurt natural|R|yogur
+Yogurt griego|R|yogur
+`
+};
+
+const COLOR_KEYS = { G: "verde", A: "amarillo", R: "rojo" };
+const FOODS = Object.entries(SOURCE_SECTIONS).flatMap(([category, lines]) =>
+  lines.trim().split("\n").map(line => {
+    const [name, code, aliases = ""] = line.split("|");
+    const conflict = category === "Condimentos" && ["Chile jalapeño", "Jalapeño"].includes(name);
+    return { name, category, color: COLOR_KEYS[code], aliases, conflict };
+  })
+);
+if (typeof module !== "undefined") module.exports = { FOODS, COLOR_KEYS };
+
+</script>
+<script>
+"use strict";
+
+const CATEGORY_ICONS = {
+  "Cereales": "🌾", "Condimentos": "🌿", "Frutas": "🍎", "Grasas": "🥑",
+  "Lácteos": "🥛", "Leguminosas": "🫘", "Otros": "🫙", "Verduras": "🥦"
+};
+const STATUS = { verde: "Permitido", amarillo: "Moderado", rojo: "Prohibido" };
+const collator = new Intl.Collator("es-MX", { sensitivity: "base", numeric: true });
+
+function normalize(value) {
+  return String(value).normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+
+function filterFoods(foods, query, category = "todas", color = "todos") {
+  const words = normalize(query).split(/\s+/).filter(Boolean);
+  return foods.filter(food => {
+    const searchable = normalize(food.name + " " + food.aliases);
+    return (category === "todas" || food.category === category) &&
+      (color === "todos" || food.color === color) &&
+      words.every(word => searchable.includes(word));
+  }).sort((a, b) => collator.compare(a.category, b.category) || collator.compare(a.name, b.name));
+}
+
+function groupedFoods(foods) {
+  const groups = new Map();
+  for (const food of foods) {
+    if (!groups.has(food.category)) groups.set(food.category, []);
+    groups.get(food.category).push(food);
+  }
+  return groups;
+}
+
+function countColors(foods) {
+  const counts = { todos: foods.length, verde: 0, amarillo: 0, rojo: 0 };
+  for (const food of foods) counts[food.color]++;
+  return counts;
+}
+
+function initApp(foods) {
+  const search = document.getElementById("search");
+  const category = document.getElementById("category");
+  const results = document.getElementById("results");
+  const count = document.getElementById("results-count");
+  const reset = document.getElementById("reset");
+  const clearSearch = document.getElementById("clear-search");
+  const colorButtons = [...document.querySelectorAll(".color-filter")];
+  let color = "todos";
+
+  for (const name of [...new Set(foods.map(food => food.category))].sort(collator.compare)) {
+    const option = document.createElement("option");
+    option.value = name;
+    option.textContent = name;
+    category.append(option);
+  }
+
+  function element(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function resetFilters() {
+    color = "todos";
+    category.value = "todas";
+    search.value = "";
+    render();
+    search.focus();
+  }
+
+  function render() {
+    const base = filterFoods(foods, search.value, category.value);
+    const counts = countColors(base);
+    const matches = color === "todos" ? base : base.filter(food => food.color === color);
+    const groups = groupedFoods(matches);
+    for (const button of colorButtons) {
+      const key = button.dataset.color;
+      button.setAttribute("aria-pressed", String(key === color));
+      button.querySelector("[data-count]").textContent = counts[key];
+    }
+    clearSearch.hidden = !search.value;
+    reset.hidden = !search.value && color === "todos" && category.value === "todas";
+    count.textContent = `${matches.length} de ${foods.length} alimentos · ${groups.size} ${groups.size === 1 ? "categoría" : "categorías"}`;
+
+    const fragment = document.createDocumentFragment();
+    for (const [group, items] of groups) {
+      const section = element("section", "category-section");
+      const heading = element("div", "category-heading");
+      const title = element("h3");
+      const icon = element("span", "category-icon", CATEGORY_ICONS[group] || "");
+      icon.setAttribute("aria-hidden", "true");
+      title.append(icon, document.createTextNode(group));
+      heading.append(title, element("span", "category-count", `${items.length} ${items.length === 1 ? "alimento" : "alimentos"}`));
+      const list = element("ul", "food-list");
+      for (const food of items) {
+        const row = element("li", "food-row");
+        row.dataset.color = food.color;
+        const info = element("div", "food-info");
+        const dot = element("span", "food-dot");
+        dot.setAttribute("aria-hidden", "true");
+        const name = element("span", "food-name", food.name);
+        if (food.conflict) {
+          name.append(element("small", "conflict-note", "⚠ Las hojas indican dos colores para jalapeño. Confirma con tu nutrióloga."));
+        }
+        info.append(dot, name);
+        const badge = element("span", "food-state", STATUS[food.color]);
+        badge.title = `Color ${food.color} según las hojas`;
+        row.append(info, badge);
+        list.append(row);
+      }
+      section.append(heading, list);
+      fragment.append(section);
+    }
+
+    if (!matches.length) {
+      const empty = element("div", "empty-state");
+      const icon = element("div", "empty-icon", "⌕");
+      icon.setAttribute("aria-hidden", "true");
+      const heading = element("h3", "", "No se encontraron coincidencias");
+      const help = element("p", "", "Prueba otro nombre o cambia los filtros. Si un alimento no aparece en las hojas, su clasificación es desconocida.");
+      const button = element("button", "reset-button", "Ver todos los alimentos");
+      button.type = "button";
+      button.addEventListener("click", resetFilters);
+      empty.append(icon, heading, help, button);
+      fragment.append(empty);
+    }
+    results.replaceChildren(fragment);
+  }
+
+  search.addEventListener("input", render);
+  category.addEventListener("change", render);
+  for (const button of colorButtons) {
+    button.addEventListener("click", () => {
+      color = button.dataset.color;
+      render();
+    });
+  }
+  reset.addEventListener("click", resetFilters);
+  clearSearch.addEventListener("click", () => {
+    search.value = "";
+    render();
+    search.focus();
+  });
+  render();
+}
+
+if (typeof module !== "undefined") module.exports = { normalize, filterFoods, groupedFoods, countColors };
+if (typeof document !== "undefined") initApp(FOODS);
+
+</script>
+</body>
+</html>
